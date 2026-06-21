@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("owner")
+  phone     String?
+  workDays  String?
+  workStart String?
+  workEnd   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pets             Pet[]
+  appointments     Appointment[]  @relation("OwnerAppointments")
+  vetAppointments  Appointment[]  @relation("VetAppointments")
+  clinicalRecords  ClinicalRecord[]
+  vaccinations     Vaccination[]
+}
+
+model Pet {
+  id        String   @id @default(cuid())
+  name      String
+  species   String
+  breed     String?
+  birthDate DateTime?
+  weight    Float?
+  color     String?
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appointments     Appointment[]
+  clinicalRecords  ClinicalRecord[]
+  vaccinations     Vaccination[]
+}
+
+model ClinicalRecord {
+  id        String   @id @default(cuid())
+  date      DateTime @default(now())
+  reason    String
+  diagnosis String?
+  treatment String?
+  notes     String?
+  petId     String
+  vetId     String
+  pet       Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  vet       User     @relation(fields: [vetId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Vaccination {
+  id           String   @id @default(cuid())
+  name         String
+  date         DateTime
+  nextDoseDate DateTime?
+  notes        String?
+  petId        String
+  vetId        String
+  pet          Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  vet          User     @relation(fields: [vetId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Param {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
+
+model Appointment {
+  id        String   @id @default(cuid())
+  date      DateTime
+  time      String
+  endTime   String
+  status    String   @default("pending")
+  reason    String
+  notes     String?
+  petId     String
+  ownerId   String
+  vetId     String
+  pet       Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  owner     User     @relation("OwnerAppointments", fields: [ownerId], references: [id])
+  vet       User     @relation("VetAppointments", fields: [vetId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
